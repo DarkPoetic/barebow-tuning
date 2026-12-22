@@ -84,7 +84,7 @@
           <input type="range" id="limbWeight" min="20" max="46" step="1" value="28" oninput="update()">
         </div>
         <div class="control">
-          <label>Draw Length (AMO) <span id="v_drawLength">27.0"</span></label>
+          <label>Draw Length (AMO) <span id="v_drawLength">27.00"</span></label>
           <input type="range" id="drawLength" min="24" max="32" step="0.25" value="27" oninput="update()">
         </div>
         <div class="control">
@@ -92,7 +92,7 @@
           <input type="range" id="braceHeight" min="20.0" max="24.5" step="0.1" value="23.0" oninput="update()">
         </div>
         <div class="control">
-          <label>Tiller (Top ? Bottom) <span id="v_tiller">0.0 mm</span></label>
+          <label>Tiller (Top - Bottom) <span id="v_tiller">0.0 mm</span></label>
           <input type="range" id="tiller" min="-6" max="6" step="0.5" value="0" oninput="update()">
         </div>
       </div>
@@ -120,7 +120,7 @@
       <div class="section-title">3. Stringwalking & Target</div>
       <div class="controls-grid">
         <div class="control">
-          <label>Nocking Point Height <span id="v_nockHeight">+10 mm</span></label>
+          <label>Nocking Point Height <span id="v_nockHeight">+10.0 mm</span></label>
           <input type="range" id="nockHeight" min="4" max="16" step="0.5" value="10" oninput="update()">
         </div>
         <div class="control">
@@ -144,7 +144,7 @@
         </div>
         <div class="metric-box">
           <div class="metric-lbl">Ideal Spine</div>
-          <div class="metric-val" id="out_idealSpine">655</div>
+          <div class="metric-val" id="out_idealSpine">650</div>
         </div>
         <div class="metric-box">
           <div class="metric-lbl">Est. Arrow Speed</div>
@@ -156,7 +156,6 @@
 
       <div class="target-wrap">
         <svg viewBox="-120 -120 240 240">
-          <!-- WA 10-ring target rings -->
           <circle r="110" fill="#f8fafc" stroke="#334155" stroke-width="1"/>
           <circle r="88" fill="#1e293b" stroke="#475569" stroke-width="1"/>
           <circle r="66" fill="#0284c7" stroke="#0f172a" stroke-width="1"/>
@@ -164,9 +163,7 @@
           <circle r="22" fill="#facc15" stroke="#0f172a" stroke-width="1"/>
           <line x1="-115" y1="0" x2="115" y2="0" stroke="rgba(255,255,255,0.2)" stroke-dasharray="3,3"/>
           <line x1="0" y1="-115" x2="0" y2="115" stroke="rgba(255,255,255,0.2)" stroke-dasharray="3,3"/>
-          <!-- Aiming Crosshair (Center X) -->
           <circle cx="0" cy="0" r="3" fill="#0f172a"/>
-          <!-- Simulated Bareshaft POI -->
           <g id="poiMarker" transform="translate(0, 0)">
             <circle r="7" fill="#22c55e" stroke="#0f172a" stroke-width="2"/>
             <text y="-11" text-anchor="middle" fill="#f8fafc" font-size="9" font-weight="bold">Bareshaft POI</text>
@@ -193,26 +190,25 @@ function resetDefaults() {
   document.getElementById('arrowLength').value = 28.25;
   document.getElementById('pointWeight').value = 100;
   document.getElementById('strands').value = 16;
-document.getElementById('nockHeight').value = 10;
-document.getElementById('crawl').value = 35;
-document.getElementById('distance').value = 50;
-update();
+  document.getElementById('nockHeight').value = 10;
+  document.getElementById('crawl').value = 35;
+  document.getElementById('distance').value = 50;
+  update();
 }
 function update() {
 const hand = document.getElementById('handedness').value;
-const bowLen = parseInt(document.getElementById('bowLength').value);
+const bowLen = parseInt(document.getElementById('bowLength').value, 10);
 const ratedWt = parseFloat(document.getElementById('limbWeight').value);
 const drawLen = parseFloat(document.getElementById('drawLength').value);
 const braceCm = parseFloat(document.getElementById('braceHeight').value);
 const tiller = parseFloat(document.getElementById('tiller').value);
-const staticSpine = parseInt(document.getElementById('spine').value);
+const staticSpine = parseInt(document.getElementById('spine').value, 10);
 const amoLen = parseFloat(document.getElementById('arrowLength').value);
 const pointGr = parseFloat(document.getElementById('pointWeight').value);
-const strands = parseInt(document.getElementById('strands').value);
+const strands = parseInt(document.getElementById('strands').value, 10);
 const nockMm = parseFloat(document.getElementById('nockHeight').value);
 const crawlMm = parseFloat(document.getElementById('crawl').value);
 const distM = parseFloat(document.getElementById('distance').value);
-// Update labels
 document.getElementById('v_limbWeight').textContent = ratedWt + '#';
 document.getElementById('v_drawLength').textContent = drawLen.toFixed(2) + '"';
 document.getElementById('v_braceHeight').textContent = braceCm.toFixed(1) + ' cm';
@@ -224,14 +220,12 @@ document.getElementById('v_strands').textContent = strands;
 document.getElementById('v_nockHeight').textContent = '+' + nockMm.toFixed(1) + ' mm';
 document.getElementById('v_crawl').textContent = crawlMm + ' mm';
 document.getElementById('v_distance').textContent = distM + ' m';
-// 1. Holding weight calculation (AMO 28" standard, ~1.75#/inch + bow length leverage factor)
 const bowFactor = bowLen === 70 ? -0.5 : (bowLen === 66 ? 0.5 : 0);
 const otfWeight = Math.max(12, ratedWt + (drawLen - 28) * 1.75 + bowFactor);
 document.getElementById('out_otf').textContent = otfWeight.toFixed(1) + '#';
-// 2. Dynamic spine calculation (calibrated so 26# OTF, 28.25" AMO, 100gr point, 35mm crawl = ~650 spine)
-const c2cLen = amoLen - 0.75; // Carbon-to-carbon approx
+const c2cLen = amoLen - 0.75;
 const braceStd = bowLen === 70 ? 22.5 : (bowLen === 68 ? 22.0 : 21.2);
-const braceDiff = braceCm - braceStd; // Higher brace = slightly stiffer dynamic requirement (higher spine number)
+const braceDiff = braceCm - braceStd;
 let idealSpine = 650
 - (otfWeight - 26.0) * 18.5
 - (c2cLen - 27.5) * 32
@@ -241,76 +235,65 @@ let idealSpine = 650
 + braceDiff * 6;
 idealSpine = Math.round(idealSpine / 5) * 5;
 document.getElementById('out_idealSpine').textContent = idealSpine;
-// Spine delta: positive = arrow is weaker than ideal (higher spine number)
 const spineDelta = staticSpine - idealSpine;
-// 3. Arrow velocity (FPS)
 const arrowMassGr = (c2cLen * 6.5) + pointGr + 25;
 const fps = Math.max(110, 174 + (otfWeight - 26.0) * 4.2 - (arrowMassGr - 304) * 0.22 - braceDiff * 2.5 - (strands - 16) * 0.8);
 document.getElementById('out_fps').textContent = Math.round(fps) + ' fps';
-// 4. Vertical POI (Deeper crawl = lower POI; Higher FPS/poundage = higher POI; Higher nock = lower POI)
 const flightTime = (distM * 3.28084) / fps;
-const baseFlightTime = (50 * 3.28084) / 174; // Baseline 50m @ 174 fps
+const baseFlightTime = (50 * 3.28084) / 174;
 const gravityDropCm = 0.5 * 981 * (Math.pow(flightTime, 2) - Math.pow(baseFlightTime, 2));
-// Crawl angle effect: deeper crawl raises nock relative to eye -> points arrow lower -> lower POI
 const crawlAngleRad = (crawlMm - 35) / (drawLen * 25.4);
 const crawlShiftCm = -(crawlAngleRad * distM * 100);
-// Nock height & tiller vertical trim
 const nockShiftCm = -(nockMm - 10) * (distM / 18) * 1.8;
 const tillerShiftCm = -(tiller - 0) * (distM / 18) * 0.9;
-// Baseline offset: at 50m, 35mm crawl, 26# OTF, aiming low red hits yellow (~+15cm above aim point)
 const vertCm = 15 - gravityDropCm + crawlShiftCm + nockShiftCm + tillerShiftCm;
-// 5. Horizontal POI (RH: Weak/positive spineDelta = Right (+); Stiff/negative = Left (-))
 const handSign = hand === 'RH' ? 1 : -1;
 const horizCm = handSign * (spineDelta / 50) * 14 * (distM / 30);
-// Map cm to SVG target coords (110px radius = 61cm outer ring on 122cm target)
 const scale = 110 / 61;
 const svgX = Math.max(-105, Math.min(105, horizCm * scale));
-const svgY = Math.max(-105, Math.min(105, -vertCm * scale)); // SVG Y is inverted
+const svgY = Math.max(-105, Math.min(105, -vertCm * scale));
 const marker = document.getElementById('poiMarker');
-marker.setAttribute('transform', translate(${svgX.toFixed(1)}, ${svgY.toFixed(1)}));
-// Status banner & advice
+marker.setAttribute('transform', 'translate(' + svgX.toFixed(1) + ', ' + svgY.toFixed(1) + ')');
 const banner = document.getElementById('statusBanner');
 const dot = marker.querySelector('circle');
 const advice = new Array();
 if (Math.abs(spineDelta) <= 30) {
 banner.className = 'status-banner status-good';
-banner.textContent = Dynamic Spine Match: Optimal (${spineDelta >= 0 ? '+' : ''}${spineDelta} spine variance);
+banner.textContent = 'Dynamic Spine Match: Optimal (' + (spineDelta >= 0 ? '+' : '') + spineDelta + ' spine variance)';
 dot.setAttribute('fill', '#22c55e');
 advice.push('Your static spine matches your holding weight, arrow length, and point weight well.');
 } else if (Math.abs(spineDelta) <= 65) {
 banner.className = 'status-banner status-warn';
 const dir = spineDelta > 0 ? 'Slightly Weak' : 'Slightly Stiff';
-banner.textContent = Dynamic Spine: ${dir} (${spineDelta >= 0 ? '+' : ''}${spineDelta} spine variance);
+banner.textContent = 'Dynamic Spine: ' + dir + ' (' + (spineDelta >= 0 ? '+' : '') + spineDelta + ' spine variance)';
 dot.setAttribute('fill', '#f59e0b');
 if (spineDelta > 0) {
-advice.push(Arrow is acting slightly weak. Drop point weight by 10 15 gr, shorten shaft by 0.25", or stiffen plunger tension.);
+advice.push('Arrow is acting slightly weak. Drop point weight by 10-15 gr, shorten shaft by 0.25", or stiffen plunger tension.');
 } else {
-advice.push(Arrow is acting slightly stiff. Increase point weight by 10 20 gr or turn limb bolts in 0.5 1 turn.);
+advice.push('Arrow is acting slightly stiff. Increase point weight by 10-20 gr or turn limb bolts in 0.5-1 turn.');
 }
 } else {
 banner.className = 'status-banner status-bad';
 const dir = spineDelta > 0 ? 'Significantly Too Weak' : 'Significantly Too Stiff';
-banner.textContent = Dynamic Spine Mismatch: ${dir} (Ideal ~${idealSpine});
+banner.textContent = 'Dynamic Spine Mismatch: ' + dir + ' (Ideal ~' + idealSpine + ')';
 dot.setAttribute('fill', '#ef4444');
-advice.push(Consider switching closer to ${idealSpine} static spine shafts for clean barebow clearance.);
+advice.push('Consider switching closer to ' + idealSpine + ' static spine shafts for clean barebow clearance.');
 }
-// Tiller & Crawl advice
 if (Math.abs(tiller) > 5) {
-advice.push(Warning: ${tiller > 0 ? '+' : ''}${tiller} mm tiller exceeds typical barebow range (-4 mm to +4 mm). Check limb bolt turns and pocket seating.);
+advice.push('Warning: ' + (tiller > 0 ? '+' : '') + tiller + ' mm tiller exceeds typical barebow range (-4 mm to +4 mm). Check limb bolt turns and pocket seating.');
 } else if (crawlMm >= 40 && tiller < 1) {
-advice.push(For a ${crawlMm} mm crawl, consider tightening the bottom limb bolt slightly to achieve +1.5 mm to +3.0 mm positive tiller (Top > Bottom) to resist bottom-limb overload.);
+advice.push('For a ' + crawlMm + ' mm crawl, consider tightening the bottom limb bolt slightly to achieve +1.5 mm to +3.0 mm positive tiller (Top > Bottom) to resist bottom-limb overload.');
 }
-// Brace height check
 const minBrace = bowLen === 70 ? 21.6 : (bowLen === 68 ? 21.0 : 20.3);
 const maxBrace = bowLen === 70 ? 23.5 : (bowLen === 68 ? 22.9 : 22.2);
 if (braceCm < minBrace || braceCm > maxBrace) {
-advice.push(Brace height (${braceCm} cm) is outside the standard ${minBrace} ${maxBrace} cm window for a ${bowLen}" bow.);
+advice.push('Brace height (' + braceCm + ' cm) is outside the standard ' + minBrace + '-' + maxBrace + ' cm window for a ' + bowLen + '" bow.');
 }
 const hDir = horizCm > 1 ? 'Right' : (horizCm < -1 ? 'Left' : 'Center');
 const vDir = vertCm > 1 ? 'High' : (vertCm < -1 ? 'Low' : 'Center');
-document.getElementById('poiText').textContent = Simulated Bareshaft POI vs Aim: ${Math.abs(horizCm).toFixed(1)} cm ${hDir}, ${Math.abs(vertCm).toFixed(1)} cm ${vDir};
+document.getElementById('poiText').textContent = 'Simulated Bareshaft POI vs Aim: ' + Math.abs(horizCm).toFixed(1) + ' cm ' + hDir + ', ' + Math.abs(vertCm).toFixed(1) + ' cm ' + vDir;
 const ul = document.getElementById('adviceList');
-ul.innerHTML = advice.map(item => <li>${item}</li>).join('');
+ul.innerHTML = advice.map(function(item) { return '' + item + ''; }).join('');
 }
 update();
 </script>

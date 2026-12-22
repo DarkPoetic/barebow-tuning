@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Barebow Arrow Spine & Tuning Calculator</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --card: #1e293b;
+    --border: #334155;
+    --text: #f8fafc;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --good: #22c55e;
+    --warn: #f59e0b;
+    --bad: #ef4444;
+  }
+  * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  body { background: var(--bg); color: var(--text); margin: 0; padding: 20px; line-height: 1.5; }
+  .container { max-width: 1150px; margin: 0 auto; }
+  header { border-bottom: 1px solid var(--border); padding-bottom: 15px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+  h1 { margin: 0; font-size: 1.5rem; color: var(--accent); }
+  .grid { display: grid; grid-template-columns: 1.2fr 1fr; gap: 20px; }
+  @media (max-width: 850px) { .grid { grid-template-columns: 1fr; } }
+  .panel { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 18px; }
+  .section-title { font-size: 0.9rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--accent); margin: 16px 0 10px; border-bottom: 1px solid var(--border); padding-bottom: 4px; }
+  .section-title:first-child { margin-top: 0; }
+  .controls-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 16px; }
+  @media (max-width: 550px) { .controls-grid { grid-template-columns: 1fr; } }
+  .control { display: flex; flex-direction: column; gap: 4px; }
+  .control label { font-size: 0.85rem; color: var(--muted); display: flex; justify-content: space-between; }
+  .control label span { color: var(--text); font-weight: 600; }
+  input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
+  select, button { background: #0f172a; color: var(--text); border: 1px solid var(--border); padding: 7px 10px; border-radius: 6px; font-size: 0.9rem; }
+  button { background: var(--accent); color: #0f172a; font-weight: 600; cursor: pointer; border: none; }
+  button:hover { opacity: 0.9; }
+  .metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 16px; }
+  .metric-box { background: #0f172a; padding: 10px; border-radius: 8px; border: 1px solid var(--border); text-align: center; }
+  .metric-val { font-size: 1.25rem; font-weight: 700; margin-top: 2px; }
+  .metric-lbl { font-size: 0.75rem; color: var(--muted); text-transform: uppercase; }
+  .target-wrap { display: flex; flex-direction: column; align-items: center; margin: 15px 0; }
+  svg { max-width: 280px; width: 100%; height: auto; background: #0f172a; border-radius: 50%; border: 2px solid var(--border); }
+  .status-banner { padding: 12px; border-radius: 8px; font-weight: 600; margin-bottom: 12px; border-left: 4px solid; }
+  .status-good { background: rgba(34, 197, 94, 0.12); border-color: var(--good); color: #86efac; }
+  .status-warn { background: rgba(245, 158, 11, 0.12); border-color: var(--warn); color: #fcd34d; }
+  .status-bad { background: rgba(239, 68, 68, 0.12); border-color: var(--bad); color: #fca5a5; }
+  ul.advice { margin: 0; padding-left: 18px; font-size: 0.88rem; color: #cbd5e1; }
+  ul.advice li { margin-bottom: 6px; }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div>
+      <h1>Barebow Arrow Spine & Tuning Calculator</h1>
+      <small style="color: var(--muted);">Independent multi-variable simulator with stringwalking & ILF tiller physics</small>
+    </div>
+    <button onclick="resetDefaults()">Reset to Mybo / Palmaris Baseline</button>
+  </header>
+
+  <div class="grid">
+    <!-- INPUTS -->
+    <div class="panel">
+      <div class="section-title">1. Bow & Limb Geometry</div>
+      <div class="controls-grid">
+        <div class="control">
+          <label>Handedness</label>
+          <select id="handedness" onchange="update()">
+            <option value="RH" selected>Right-Handed (RH)</option>
+            <option value="LH">Left-Handed (LH)</option>
+          </select>
+        </div>
+        <div class="control">
+          <label>Bow Length (25" Riser)</label>
+          <select id="bowLength" onchange="update()">
+            <option value="66">66" (Short Limbs)</option>
+            <option value="68">68" (Medium Limbs)</option>
+            <option value="70" selected>70" (Long Limbs)</option>
+          </select>
+        </div>
+        <div class="control">
+          <label>Rated Limb Weight <span id="v_limbWeight">28#</span></label>
+          <input type="range" id="limbWeight" min="20" max="46" step="1" value="28" oninput="update()">
+        </div>
+        <div class="control">
+          <label>Draw Length (AMO) <span id="v_drawLength">27.0"</span></label>
+          <input type="range" id="drawLength" min="24" max="32" step="0.25" value="27" oninput="update()">
+        </div>
+        <div class="control">
+          <label>Brace Height <span id="v_braceHeight">23.0 cm</span></label>
+          <input type="range" id="braceHeight" min="20.0" max="24.5" step="0.1" value="23.0" oninput="update()">
+        </div>
+        <div class="control">
+          <label>Tiller (Top ? Bottom) <span id="v_tiller">0.0 mm</span></label>
+          <input type="range" id="tiller" min="-6" max="6" step="0.5" value="0" oninput="update()">
+        </div>
+      </div>
+
+      <div class="section-title">2. Arrow & String Build</div>
+      <div class="controls-grid">
+        <div class="control">
+          <label>Static Arrow Spine <span id="v_spine">650</span></label>
+          <input type="range" id="spine" min="350" max="1000" step="50" value="650" oninput="update()">
+        </div>
+        <div class="control">
+          <label>Arrow Length (AMO) <span id="v_arrowLength">28.25"</span></label>
+          <input type="range" id="arrowLength" min="25" max="32" step="0.25" value="28.25" oninput="update()">
+        </div>
+        <div class="control">
+          <label>Point Weight <span id="v_pointWeight">100 gr</span></label>
+          <input type="range" id="pointWeight" min="70" max="160" step="5" value="100" oninput="update()">
+        </div>
+        <div class="control">
+          <label>8125 String Strands <span id="v_strands">16</span></label>
+          <input type="range" id="strands" min="12" max="20" step="2" value="16" oninput="update()">
+        </div>
+      </div>
+
+      <div class="section-title">3. Stringwalking & Target</div>
+      <div class="controls-grid">
+        <div class="control">
+          <label>Nocking Point Height <span id="v_nockHeight">+10 mm</span></label>
+          <input type="range" id="nockHeight" min="4" max="16" step="0.5" value="10" oninput="update()">
+        </div>
+        <div class="control">
+          <label>Stringwalk Crawl <span id="v_crawl">35 mm</span></label>
+          <input type="range" id="crawl" min="0" max="65" step="1" value="35" oninput="update()">
+        </div>
+        <div class="control" style="grid-column: span 2;">
+          <label>Target Distance <span id="v_distance">50 m</span></label>
+          <input type="range" id="distance" min="10" max="70" step="1" value="50" oninput="update()">
+        </div>
+      </div>
+    </div>
+
+    <!-- OUTPUTS -->
+    <div class="panel">
+      <div class="section-title">Calculated Diagnostics</div>
+      <div class="metrics">
+        <div class="metric-box">
+          <div class="metric-lbl">Holding Weight</div>
+          <div class="metric-val" id="out_otf">26.0#</div>
+        </div>
+        <div class="metric-box">
+          <div class="metric-lbl">Ideal Spine</div>
+          <div class="metric-val" id="out_idealSpine">655</div>
+        </div>
+        <div class="metric-box">
+          <div class="metric-lbl">Est. Arrow Speed</div>
+          <div class="metric-val" id="out_fps">174 fps</div>
+        </div>
+      </div>
+
+      <div id="statusBanner" class="status-banner status-good">Dynamic Spine Match: Optimal</div>
+
+      <div class="target-wrap">
+        <svg viewBox="-120 -120 240 240">
+          <!-- WA 10-ring target rings -->
+          <circle r="110" fill="#f8fafc" stroke="#334155" stroke-width="1"/>
+          <circle r="88" fill="#1e293b" stroke="#475569" stroke-width="1"/>
+          <circle r="66" fill="#0284c7" stroke="#0f172a" stroke-width="1"/>
+          <circle r="44" fill="#dc2626" stroke="#0f172a" stroke-width="1"/>
+          <circle r="22" fill="#facc15" stroke="#0f172a" stroke-width="1"/>
+          <line x1="-115" y1="0" x2="115" y2="0" stroke="rgba(255,255,255,0.2)" stroke-dasharray="3,3"/>
+          <line x1="0" y1="-115" x2="0" y2="115" stroke="rgba(255,255,255,0.2)" stroke-dasharray="3,3"/>
+          <!-- Aiming Crosshair (Center X) -->
+          <circle cx="0" cy="0" r="3" fill="#0f172a"/>
+          <!-- Simulated Bareshaft POI -->
+          <g id="poiMarker" transform="translate(0, 0)">
+            <circle r="7" fill="#22c55e" stroke="#0f172a" stroke-width="2"/>
+            <text y="-11" text-anchor="middle" fill="#f8fafc" font-size="9" font-weight="bold">Bareshaft POI</text>
+          </g>
+        </svg>
+        <small style="color: var(--muted); margin-top: 8px;" id="poiText">Impact: Center X (0 cm H, 0 cm V)</small>
+      </div>
+
+      <div class="section-title">Tuning & Mechanical Notes</div>
+      <ul class="advice" id="adviceList"></ul>
+    </div>
+  </div>
+</div>
+
+<script>
+function resetDefaults() {
+  document.getElementById('handedness').value = 'RH';
+  document.getElementById('bowLength').value = '70';
+  document.getElementById('limbWeight').value = 28;
+  document.getElementById('drawLength').value = 27;
+  document.getElementById('braceHeight').value = 23.0;
+  document.getElementById('tiller').value = 0;
+  document.getElementById('spine').value = 650;
+  document.getElementById('arrowLength').value = 28.25;
+  document.getElementById('pointWeight').value = 100;
+  document.getElementById('strands').value = 16;
+document.getElementById('nockHeight').value = 10;
+document.getElementById('crawl').value = 35;
+document.getElementById('distance').value = 50;
+update();
+}
+function update() {
+const hand = document.getElementById('handedness').value;
+const bowLen = parseInt(document.getElementById('bowLength').value);
+const ratedWt = parseFloat(document.getElementById('limbWeight').value);
+const drawLen = parseFloat(document.getElementById('drawLength').value);
+const braceCm = parseFloat(document.getElementById('braceHeight').value);
+const tiller = parseFloat(document.getElementById('tiller').value);
+const staticSpine = parseInt(document.getElementById('spine').value);
+const amoLen = parseFloat(document.getElementById('arrowLength').value);
+const pointGr = parseFloat(document.getElementById('pointWeight').value);
+const strands = parseInt(document.getElementById('strands').value);
+const nockMm = parseFloat(document.getElementById('nockHeight').value);
+const crawlMm = parseFloat(document.getElementById('crawl').value);
+const distM = parseFloat(document.getElementById('distance').value);
+// Update labels
+document.getElementById('v_limbWeight').textContent = ratedWt + '#';
+document.getElementById('v_drawLength').textContent = drawLen.toFixed(2) + '"';
+document.getElementById('v_braceHeight').textContent = braceCm.toFixed(1) + ' cm';
+document.getElementById('v_tiller').textContent = (tiller > 0 ? '+' : '') + tiller.toFixed(1) + ' mm';
+document.getElementById('v_spine').textContent = staticSpine;
+document.getElementById('v_arrowLength').textContent = amoLen.toFixed(2) + '"';
+document.getElementById('v_pointWeight').textContent = pointGr + ' gr';
+document.getElementById('v_strands').textContent = strands;
+document.getElementById('v_nockHeight').textContent = '+' + nockMm.toFixed(1) + ' mm';
+document.getElementById('v_crawl').textContent = crawlMm + ' mm';
+document.getElementById('v_distance').textContent = distM + ' m';
+// 1. Holding weight calculation (AMO 28" standard, ~1.75#/inch + bow length leverage factor)
+const bowFactor = bowLen === 70 ? -0.5 : (bowLen === 66 ? 0.5 : 0);
+const otfWeight = Math.max(12, ratedWt + (drawLen - 28) * 1.75 + bowFactor);
+document.getElementById('out_otf').textContent = otfWeight.toFixed(1) + '#';
+// 2. Dynamic spine calculation (calibrated so 26# OTF, 28.25" AMO, 100gr point, 35mm crawl = ~650 spine)
+const c2cLen = amoLen - 0.75; // Carbon-to-carbon approx
+const braceStd = bowLen === 70 ? 22.5 : (bowLen === 68 ? 22.0 : 21.2);
+const braceDiff = braceCm - braceStd; // Higher brace = slightly stiffer dynamic requirement (higher spine number)
+let idealSpine = 650
+- (otfWeight - 26.0) * 18.5
+- (c2cLen - 27.5) * 32
+- (pointGr - 100) * 1.15
++ (crawlMm - 35) * 0.45
++ (strands - 16) * 3.5
++ braceDiff * 6;
+idealSpine = Math.round(idealSpine / 5) * 5;
+document.getElementById('out_idealSpine').textContent = idealSpine;
+// Spine delta: positive = arrow is weaker than ideal (higher spine number)
+const spineDelta = staticSpine - idealSpine;
+// 3. Arrow velocity (FPS)
+const arrowMassGr = (c2cLen * 6.5) + pointGr + 25;
+const fps = Math.max(110, 174 + (otfWeight - 26.0) * 4.2 - (arrowMassGr - 304) * 0.22 - braceDiff * 2.5 - (strands - 16) * 0.8);
+document.getElementById('out_fps').textContent = Math.round(fps) + ' fps';
+// 4. Vertical POI (Deeper crawl = lower POI; Higher FPS/poundage = higher POI; Higher nock = lower POI)
+const flightTime = (distM * 3.28084) / fps;
+const baseFlightTime = (50 * 3.28084) / 174; // Baseline 50m @ 174 fps
+const gravityDropCm = 0.5 * 981 * (Math.pow(flightTime, 2) - Math.pow(baseFlightTime, 2));
+// Crawl angle effect: deeper crawl raises nock relative to eye -> points arrow lower -> lower POI
+const crawlAngleRad = (crawlMm - 35) / (drawLen * 25.4);
+const crawlShiftCm = -(crawlAngleRad * distM * 100);
+// Nock height & tiller vertical trim
+const nockShiftCm = -(nockMm - 10) * (distM / 18) * 1.8;
+const tillerShiftCm = -(tiller - 0) * (distM / 18) * 0.9;
+// Baseline offset: at 50m, 35mm crawl, 26# OTF, aiming low red hits yellow (~+15cm above aim point)
+const vertCm = 15 - gravityDropCm + crawlShiftCm + nockShiftCm + tillerShiftCm;
+// 5. Horizontal POI (RH: Weak/positive spineDelta = Right (+); Stiff/negative = Left (-))
+const handSign = hand === 'RH' ? 1 : -1;
+const horizCm = handSign * (spineDelta / 50) * 14 * (distM / 30);
+// Map cm to SVG target coords (110px radius = 61cm outer ring on 122cm target)
+const scale = 110 / 61;
+const svgX = Math.max(-105, Math.min(105, horizCm * scale));
+const svgY = Math.max(-105, Math.min(105, -vertCm * scale)); // SVG Y is inverted
+const marker = document.getElementById('poiMarker');
+marker.setAttribute('transform', translate(${svgX.toFixed(1)}, ${svgY.toFixed(1)}));
+// Status banner & advice
+const banner = document.getElementById('statusBanner');
+const dot = marker.querySelector('circle');
+const advice = [];
+if (Math.abs(spineDelta) <= 30) {
+banner.className = 'status-banner status-good';
+banner.textContent = Dynamic Spine Match: Optimal (${spineDelta >= 0 ? '+' : ''}${spineDelta} spine variance);
+dot.setAttribute('fill', '#22c55e');
+advice.push('Your static spine matches your holding weight, arrow length, and point weight well.');
+} else if (Math.abs(spineDelta) <= 65) {
+banner.className = 'status-banner status-warn';
+const dir = spineDelta > 0 ? 'Slightly Weak' : 'Slightly Stiff';
+banner.textContent = Dynamic Spine: ${dir} (${spineDelta >= 0 ? '+' : ''}${spineDelta} spine variance);
+dot.setAttribute('fill', '#f59e0b');
+if (spineDelta > 0) {
+advice.push(Arrow is acting slightly weak. Drop point weight by 10 15 gr, shorten shaft by 0.25", or stiffen plunger tension.);
+} else {
+advice.push(Arrow is acting slightly stiff. Increase point weight by 10 20 gr or turn limb bolts in 0.5 1 turn.);
+}
+} else {
+banner.className = 'status-banner status-bad';
+const dir = spineDelta > 0 ? 'Significantly Too Weak' : 'Significantly Too Stiff';
+banner.textContent = Dynamic Spine Mismatch: ${dir} (Ideal ~${idealSpine});
+dot.setAttribute('fill', '#ef4444');
+advice.push(Consider switching closer to ${idealSpine} static spine shafts for clean barebow clearance.);
+}
+// Tiller & Crawl advice
+if (Math.abs(tiller) > 5) {
+advice.push(Warning: ${tiller > 0 ? '+' : ''}${tiller} mm tiller exceeds typical barebow range (-4 mm to +4 mm). Check limb bolt turns and pocket seating.);
+} else if (crawlMm >= 40 && tiller < 1) {
+advice.push(For a ${crawlMm} mm crawl, consider tightening the bottom limb bolt slightly to achieve +1.5 mm to +3.0 mm positive tiller (Top > Bottom) to resist bottom-limb overload.);
+}
+// Brace height check
+const minBrace = bowLen === 70 ? 21.6 : (bowLen === 68 ? 21.0 : 20.3);
+const maxBrace = bowLen === 70 ? 23.5 : (bowLen === 68 ? 22.9 : 22.2);
+if (braceCm < minBrace || braceCm > maxBrace) {
+advice.push(Brace height (${braceCm} cm) is outside the standard ${minBrace} ${maxBrace} cm window for a ${bowLen}" bow.);
+}
+const hDir = horizCm > 1 ? 'Right' : (horizCm < -1 ? 'Left' : 'Center');
+const vDir = vertCm > 1 ? 'High' : (vertCm < -1 ? 'Low' : 'Center');
+document.getElementById('poiText').textContent = Simulated Bareshaft POI vs Aim: ${Math.abs(horizCm).toFixed(1)} cm ${hDir}, ${Math.abs(vertCm).toFixed(1)} cm ${vDir};
+const ul = document.getElementById('adviceList');
+ul.innerHTML = advice.map(item => <li>${item}</li>).join('');
+}
+update();
+</html>

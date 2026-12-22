@@ -271,7 +271,7 @@ marker.setAttribute('transform', translate(${svgX.toFixed(1)}, ${svgY.toFixed(1)
 // Status banner & advice
 const banner = document.getElementById('statusBanner');
 const dot = marker.querySelector('circle');
-const advice = [];
+const advice = new Array();
 if (Math.abs(spineDelta) <= 30) {
 banner.className = 'status-banner status-good';
 banner.textContent = Dynamic Spine Match: Optimal (${spineDelta >= 0 ? '+' : ''}${spineDelta} spine variance);
